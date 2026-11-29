@@ -53,6 +53,24 @@ class NotificationService {
         ?.createNotificationChannel(_channel);
   }
 
+  Future<String?> getToken() async {
+    final token = await _messaging.getToken();
+    debugPrint('FCM Token: $token');
+    return token;
+  }
+
+  Stream<String> get onTokenRefresh => _messaging.onTokenRefresh;
+
+  Future<void> subscribeToTopic(String topic) async {
+    await _messaging.subscribeToTopic(topic);
+    debugPrint('Subscribed to topic: $topic');
+  }
+
+  Future<void> unsubscribeFromTopic(String topic) async {
+    await _messaging.unsubscribeFromTopic(topic);
+    debugPrint('Unsubscribed from topic: $topic');
+  }
+
   void _openDetail(Map<String, dynamic> data) {
     navigatorKey.currentState?.push(
       MaterialPageRoute(
