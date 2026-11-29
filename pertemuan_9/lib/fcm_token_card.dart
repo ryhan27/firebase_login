@@ -5,21 +5,21 @@ import 'notification_service.dart';
 
 class FcmTokenCard extends StatefulWidget {
   const FcmTokenCard({super.key});
-
   @override
   State<FcmTokenCard> createState() => _FcmTokenCardState();
 }
 
 class _FcmTokenCardState extends State<FcmTokenCard> {
   String? _token;
+  bool _isSubscribed = false;
+  bool _isLoadingTopic = false;
   StreamSubscription<String>? _tokenSubscription;
 
   @override
   void initState() {
     super.initState();
     _loadToken();
-    _tokenSubscription =
-        NotificationService.instance.onTokenRefresh.listen((newToken) {
+    _tokenSubscription = NotificationService.instance.onTokenRefresh.listen((newToken) {
       if (mounted) {
         setState(() {
           _token = newToken;
@@ -41,11 +41,41 @@ class _FcmTokenCardState extends State<FcmTokenCard> {
     if (_token == null || _token!.isEmpty) return;
     await Clipboard.setData(ClipboardData(text: _token!));
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('FCM Token berhasil disalin')),
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('FCM Token berhasil disalin')),
     );
   }
 
+  Future<void> _toggleTopic(bool subscribe) async {
+    setState(() {
+      _isLoadingTopic = true;
+    });
+    try {
+      if (subscribe) {
+        await NotificationService.instance.subscribeToTopic('kelas');
+      } else {
+        await NotificationService.instance.unsubscribeFromTopic('kelas');
+      }
+      if (!mounted) return;
+      setState(() {
+        _isSubscribed = subscribe;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            subscribe
+                ? 'Berhasil subscribe ke topic kelas'
+                : 'Berhasil unsubscribe dari topic kelas',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoadingTopic = false;
+        });
+      }
+    }
+  }
   @override
   void dispose() {
     _tokenSubscription?.cancel();
@@ -62,8 +92,7 @@ class _FcmTokenCardState extends State<FcmTokenCard> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
+              mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                 const Text(
                   'FCM Device Token',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
@@ -79,6 +108,20 @@ class _FcmTokenCardState extends State<FcmTokenCard> {
             SelectableText(
               _token ?? 'Memuat FCM token...',
               style: const TextStyle(fontSize: 12),
+            ),
+            const Divider(height: 24),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    'Topic: kelas (${_isSubscribed ? "Subscribed" : "Unsubscribed"})',
+                    style: const TextStyle(fontWeight: FontWeight.w500),
+                  ),
+                ),
+                Switch( value: _isSubscribed, onChanged: _isLoadingTopic ? null : _toggleTopic,
+                ),
+              ],
             ),
           ],
         ),
