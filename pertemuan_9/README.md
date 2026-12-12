@@ -1,17 +1,61 @@
-# mobile
+# Aplikasi Flutter Integrasi REST API & Firebase Cloud Messaging (Materi 9)
 
-A new Flutter project.
+## Identitas Mahasiswa
 
-## Getting Started
+* **Nama:** Muhamad Rayhan Ramadhansyah
+* **NIM:** 1124160086
+* **Kelas:** TI24 P-SE2
 
-This project is a starting point for a Flutter application.
+## Deskripsi Proyek
 
-A few resources to get you started if this is your first Flutter project:
+Aplikasi mobile berbasis Flutter yang terintegrasi dengan layanan autentikasi **Firebase Authentication**, notifikasi real-time **Firebase Cloud Messaging (FCM)**, serta backend **Flask REST API** untuk sinkronisasi profil pengguna, pembaruan token FCM, dan manajemen kotak masuk (*inbox*) notifikasi.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Fitur Utama
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+* **Autentikasi Firebase & Bearer Token:** Menggunakan `FirebaseAuth` untuk login dan melampirkan Firebase ID Token pada setiap permintaan HTTP ke backend (`Authorization: Bearer <token>`).
+* **Dashboard & Sinkronisasi FCM Token:** Menampilkan kartu FCM Token (`FcmTokenCard`) dan menyinkronkan token secara otomatis ke server saat pertama kali login maupun ketika terjadi pembaruan token (`onTokenRefresh`).
+* **Manajemen Profil Pengguna (`ProfileScreen`):** Mengambil dan memperbarui data profil pengguna (nama tampilan, NIM, Prodi, Angkatan) melalui endpoint REST API.
+* **Kotak Masuk Notifikasi (`InboxScreen`):** Menampilkan daftar riwayat notifikasi dengan dukungan *pagination* dan status baca.
+* **Detail Notifikasi & Read Receipt (`NotificationDetailScreen`):** Membuka detail pesan notifikasi sekaligus menandai pesan sebagai sudah dibaca (*read receipt*) di server.
+* **Notifikasi Foreground:** Menangani pesan masuk saat aplikasi sedang aktif menggunakan stream `onForegroundMessage`.
+
+## Struktur Proyek
+
+```text
+lib/
+├── api/
+│   ├── api_config.dart              # Konfigurasi base URL backend REST API
+│   └── api_service.dart             # Layanan HTTP client dengan autentikasi Firebase Bearer Token
+├── models/
+│   ├── app_notification.dart        # Model data AppNotification & NotificationPage (pagination)
+│   └── user_profile.dart            # Model data UserProfile & parsing JSON
+├── screens/
+│   ├── dashboard_screen.dart        # Halaman utama setelah login & sinkronisasi FCM
+│   ├── inbox_screen.dart            # Halaman daftar notifikasi pengguna
+│   └── profile_screen.dart          # Halaman lihat & edit profil pengguna
+├── fcm_token_card.dart              # Widget kartu tampilan & salin FCM Token
+├── firebase_options.dart            # Konfigurasi inisialisasi Firebase
+├── login_page.dart                  # Halaman autentikasi pengguna
+├── main.dart                        # Entry point aplikasi & routing auth state
+├── notification_detail_screen.dart  # Halaman detail notifikasi & pembaruan status baca
+└── notification_service.dart        # Konfigurasi FCM, izin notifikasi, dan stream foreground
+test/
+└── widget_test.dart                 # Unit test untuk validasi JSON parsing model
+screenshots/                         # Dokumentasi screenshot aplikasi
+```
+
+## Prasyarat & Konfigurasi
+
+1. **Flutter SDK** terpasang di perangkat pengembangan.
+2. **Backend Flask API** berjalan di komputer lokal (default pada port `5000`).
+3. **Konfigurasi Base URL (`lib/api/api_config.dart`):**
+   * Emulator Android: `http://10.0.2.2:5000/api`
+   * Perangkat Fisik (satu jaringan Wi-Fi): `http://<IP-LOKAL-KOMPUTER>:5000/api`
+4. **Izin Android (`android/app/src/main/AndroidManifest.xml`):**
+   * `android.permission.INTERNET`
+   * `android.permission.POST_NOTIFICATIONS`
+   * `android:usesCleartextTraffic="true"` pada tag `<application>` untuk mendukung koneksi HTTP lokal.
+
+## Dokumentasi
+![Dokumentasi Aplikasi](screenshots/bukti_notif.png)
+
