@@ -9,6 +9,9 @@ import 'package:mobile/models/app_notification.dart';
 import 'package:mobile/models/chat.dart';
 import 'package:mobile/models/user_profile.dart';
 
+typedef HeaderMap = Map<String, String>;
+typedef JsonMap = Map<String, dynamic>;
+
 /// Error dari API, berisi pesan yang siap ditampilkan ke user.
 class ApiException implements Exception {
   final String message;
@@ -33,8 +36,8 @@ class ApiService {
   // ================================================================
 
   /// Header untuk setiap request.
-  /// Firebase ID token dikirim sebagai Bearer token → backend tahu siapa kita.
-  static Future> _headers() async {
+  /// Firebase ID token dikirim sebagai Bearer token -> backend tahu siapa kita.
+  static Future<HeaderMap> _headers() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
       throw ApiException('Anda belum login', statusCode: 401);
@@ -50,10 +53,10 @@ class ApiService {
 
   /// Kirim request lalu kembalikan JSON respons (Map).
   /// Melempar [ApiException] jika gagal.
-  static Future> _send(
+  static Future<JsonMap> _send(
     String method,
     String path, {
-    Map<String, dynamic>? body,
+    JsonMap? body,
   }) async {
     final url = Uri.parse('${ApiConfig.baseUrl}$path');
     final headers = await _headers();
@@ -79,11 +82,11 @@ class ApiService {
       );
     }
 
-    debugPrint('[API] $method $path → ${response.statusCode}');
+    debugPrint('[API] $method $path -> ${response.statusCode}');
 
-    Map<String, dynamic> json;
+    JsonMap json;
     try {
-      json = jsonDecode(response.body) as Map<String, dynamic>;
+      json = jsonDecode(response.body) as JsonMap;
     } on FormatException {
       throw ApiException(
         'Respons server bukan JSON (status ${response.statusCode})',
@@ -112,13 +115,13 @@ class ApiService {
   /// POST /api/me/login — catat login & ambil profil dari MySQL.
   static Future<UserProfile> login() async {
     final json = await _send('POST', '/me/login');
-    return UserProfile.fromJson(json['data'] as Map<String, dynamic>);
+    return UserProfile.fromJson(json['data'] as JsonMap);
   }
 
   /// GET /api/me — profil user yang sedang login.
   static Future<UserProfile> getProfile() async {
     final json = await _send('GET', '/me');
-    return UserProfile.fromJson(json['data'] as Map<String, dynamic>);
+    return UserProfile.fromJson(json['data'] as JsonMap);
   }
 
   /// PUT /api/me — ubah profil.
@@ -136,7 +139,7 @@ class ApiService {
       'angkatan': angkatan,
       'phone': phone,
     });
-    return UserProfile.fromJson(json['data'] as Map<String, dynamic>);
+    return UserProfile.fromJson(json['data'] as JsonMap);
   }
 
   /// POST /api/me/devices — daftarkan FCM token HP ini.
@@ -157,7 +160,7 @@ class ApiService {
     final query = unreadOnly ? '?unread=1' : '';
     final json = await _send('GET', '/me/notifications$query');
     final list = (json['data'] as List)
-        .map((item) => AppNotification.fromJson(item as Map<String, dynamic>))
+        .map((item) => AppNotification.fromJson(item as JsonMap))
         .toList();
     return NotificationPage(items: list, unreadCount: json['unread_count'] as int);
   }
@@ -181,7 +184,7 @@ class ApiService {
     final query = search.isEmpty ? '' : '?search=${Uri.encodeQueryComponent(search)}';
     final json = await _send('GET', '/me/contacts$query');
     return (json['data'] as List)
-        .map((item) => ChatUser.fromJson(item as Map<String, dynamic>))
+        .map((item) => ChatUser.fromJson(item as JsonMap))
         .toList();
   }
 
@@ -189,7 +192,7 @@ class ApiService {
   static Future<ChatList> getChats() async {
     final json = await _send('GET', '/me/chats');
     final items = (json['data'] as List)
-        .map((item) => Conversation.fromJson(item as Map<String, dynamic>))
+        .map((item) => Conversation.fromJson(item as JsonMap))
         .toList();
     return ChatList(items: items, totalUnread: json['total_unread'] as int? ?? 0);
   }
@@ -197,13 +200,17 @@ class ApiService {
   /// POST /api/me/chats — buka chat dengan user lain (dibuat jika belum ada).
   static Future<Conversation> openChat(int userId) async {
     final json = await _send('POST', '/me/chats', body: {'user_id': userId});
-    return Conversation.fromJson(json['data'] as Map<String, dynamic>);
+    return Conversation.fromJson(json['data'] as JsonMap);
   }
 
   /// GET /api/me/chats/{id}/messages
-  ///   afterId  → hanya pesan BARU setelah id ini (polling)
-  ///   beforeId → pesan LAMA sebelum id ini (scroll ke atas)
-  static Future<MessagePage> getMessages(int chatId, {int? afterId, int? beforeId}) async {
+  ///   afterId  -> hanya pesan BARU setelah id ini (polling)
+  ///   beforeId -> pesan LAMA sebelum id ini (scroll ke atas)
+  static Future<MessagePage> getMessages(
+    int chatId, {
+    int? afterId,
+    int? beforeId,
+  }) async {
     final params = <String>[
       if (afterId != null) 'after_id=$afterId',
       if (beforeId != null) 'before_id=$beforeId',
@@ -212,7 +219,7 @@ class ApiService {
     final json = await _send('GET', '/me/chats/$chatId/messages$query');
     return MessagePage(
       messages: (json['data'] as List)
-          .map((item) => ChatMessage.fromJson(item as Map<String, dynamic>))
+          .map((item) => ChatMessage.fromJson(item as JsonMap))
           .toList(),
       deliveredUpTo: json['delivered_up_to'] as int? ?? 0,
       readUpTo: json['read_up_to'] as int? ?? 0,
@@ -222,10 +229,17 @@ class ApiService {
 
   /// POST /api/me/chats/{id}/messages — kirim pesan.
   /// clientId yang sama boleh dikirim ulang: server tidak akan membuat pesan dobel.
-  static Future<ChatMessage> sendMessage(int chatId, String body, String clientId) async {
-    final json = await _send('POST', '/me/chats/$chatId/messages',
-        body: {'body': body, 'client_id': clientId});
-    return ChatMessage.fromJson(json['data'] as Map<String, dynamic>);
+  static Future<ChatMessage> sendMessage(
+    int chatId,
+    String body,
+    String clientId,
+  ) async {
+    final json = await _send(
+      'POST',
+      '/me/chats/$chatId/messages',
+      body: {'body': body, 'client_id': clientId},
+    );
+    return ChatMessage.fromJson(json['data'] as JsonMap);
   }
 
   /// PATCH /api/me/chats/{id}/read — semua pesan di chat ini sudah dibaca.
