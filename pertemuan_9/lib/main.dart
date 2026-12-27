@@ -2,10 +2,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
-import 'firebase_options.dart';
-import 'login_page.dart';
-import 'notification_service.dart';
-import 'screens/dashboard_screen.dart';
+import 'package:mobile/firebase_options.dart';
+import 'package:mobile/login_page.dart';
+import 'package:mobile/notification_service.dart';
+import 'package:mobile/screens/dashboard_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,7 +27,19 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'Login & FCM API',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF008069),
+          primary: const Color(0xFF008069),
+        ),
+        scaffoldBackgroundColor: const Color(0xFFF7F8FA),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFF008069),
+          foregroundColor: Colors.white,
+        ),
+        floatingActionButtonTheme: const FloatingActionButtonThemeData(
+          backgroundColor: Color(0xFF1DAA61),
+          foregroundColor: Colors.white,
+        ),
         useMaterial3: true,
       ),
       home: StreamBuilder<User?>(
@@ -52,4 +64,3 @@ class MyApp extends StatelessWidget {
     );
   }
 }
-
